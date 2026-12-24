@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>KONTROX BIONIC — Mobile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior-y: none;
+        }
+        /* Фонове неонове сяйво під бульбашку */
+        .ambient-glow {
+            position: fixed;
+            top: -10%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 340px;
+            height: 340px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(147, 51, 234, 0.28) 0%, rgba(0, 0, 0, 0) 70%);
+            pointer-events: none;
+            z-index: 0;
+            transition: background 0.5s ease;
+        }
+        /* Кастомний тонкий скрол */
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-thumb { background: #3b0764; border-radius: 9999px; }
+
+        /* Поява повідомлень */
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .msg-pop { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        /* Анімації головної Хмаринки-Бульбашки */
+        .kx-bubble {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter 0.35s ease, transform 0.25s ease;
+            animation: kxFloat 3.2s ease-in-out infinite;
+        }
+        .kx-bubble:active { transform: scale(0.92); }
+        .kx-bubble.mood-ready    { filter: drop-shadow(0 8px 24px rgba(147, 51, 234, 0.65)); }
+        .kx-bubble.mood-happy    { filter: drop-shadow(0 8px 26px rgba(16, 185, 129, 0.7)); animation: kxBounce 1.4s ease-in-out infinite; }
+        .kx-bubble.mood-smug     { filter: drop-shadow(0 8px 26px rgba(192, 132, 252, 0.75)); }
+        .kx-bubble.mood-thinking { filter: drop-shadow(0 8px 28px rgba(56, 189, 248, 0.75)); animation: kxWobble 1.2s ease-in-out infinite; }
+        .kx-bubble.mood-alert    { filter: drop-shadow(0 8px 28px rgba(244, 63, 94, 0.75)); animation: kxShake 0.4s ease-in-out infinite; }
+
+        .kx-eye-blink { transform-origin: center; animation: kxBlink 4.2s infinite; }
+
+        @keyframes kxFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-6px) scale(1.03); }
+        }
+        @keyframes kxBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-8px) scale(1.06, 0.94); }
+        }
+        @keyframes kxWobble {
+            0%, 100% { transform: rotate(-4deg) scale(1); }
+            50% { transform: rotate(4deg) scale(1.05); }
+        }
+        @keyframes kxShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+        @keyframes kxBlink {
+            0%, 92%, 100% { transform: scaleY(1); }
+            95% { transform: scaleY(0.1); }
+        }
+        @keyframes pulseDot {
+            0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .dot-1 { animation: pulseDot 1.3s infinite ease-in-out both; animation-delay: -0.32s; }
+        .dot-2 { animation: pulseDot 1.3s infinite ease-in-out both; animation-delay: -0.16s; }
+        .dot-3 { animation: pulseDot 1.3s infinite ease-in-out both; }
+
+        /* Форматування коду в повідомленнях */
+        .msg-text pre {
+            background: #09090b;
+            border: 1px solid #3b0764;
+            border-radius: 14px;
+            padding: 10px 12px;
+            overflow-x: auto;
+            margin: 6px 0;
+            font-size: 12px;
+        }
+        .msg-text code {
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            background: rgba(168, 85, 247, 0.18);
+            color: #e9d5ff;
+            padding: 1px 5px;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+        .msg-text pre code { background: transparent; padding: 0; color: #f3e8ff; }
+
+        /* Safe area для iPhone / сучасних Android */
+        .pb-safe { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+        .pt-safe { padding-top: max(10px, env(safe-area-inset-top)); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden relative selection:bg-purple-500/40">
+
+    <!-- Неонове сяйво на фоні -->
+    <div id="ambientGlow" class="ambient-glow"></div>
+
+    <!-- ВЕРХНЯ ПАНЕЛЬ -->
+    <header class="relative z-10 px-4 pb-3 pt-safe border-b border-purple-500/20 bg-black/80 backdrop-blur-xl flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <!-- Логотип KONTROX BIONIC (X) -->
+            <div class="w-9 h-9 rounded-xl bg-black border border-purple-500/50 flex items-center justify-center shadow-[0_0_15px_rgba(147,51,234,0.45)]">
+                <svg viewBox="0 0 64 64" class="w-6 h-6" fill="none">
+                    <defs>
+                        <linearGradient id="kxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#e9d5ff"/>
+                            <stop offset="50%" stop-color="#a855f7"/>
+                            <stop offset="100%" stop-color="#6b21a8"/>
+                        </linearGradient>
+                    </defs>
+                    <g stroke="url(#kxGrad)" stroke-linecap="square" stroke-linejoin="miter">
+                        <path d="M12 12 L26 12 L38 28 L52 52 L38 52 L26 36 Z" stroke-width="2.6" fill="rgba(168,85,247,0.18)"/>
+                        <path d="M52 12 L38 12 L26 28 L12 52 L26 52 L38 36 Z" stroke-width="2.6" fill="rgba(168,85,247,0.18)"/>
+                    </g>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold tracking-wider text-white leading-none">KONTROX</h1>
+                <p id="headerStatusText" class="text-[10px] font-semibold tracking-widest text-purple-400 uppercase mt-1">BIONIC • READY</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <button onclick="clearChat()" title="Новий чат" class="p-2.5 rounded-xl bg-zinc-950 border border-purple-500/25 text-purple-300 active:scale-95 transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+            </button>
+            <button onclick="openSettings()" title="Налаштування" class="p-2.5 rounded-xl bg-zinc-950 border border-purple-500/25 text-zinc-200 active:scale-95 transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- СТРІЧКА ПОВІДОМЛЕНЬ -->
+    <main id="chatContainer" class="relative z-10 flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <!-- Генерується динамічно -->
+    </main>
+
+    <!-- ПАНЕЛЬ ВВОДУ (Оптимізована під великий палець) -->
+    <footer class="relative z-10 px-3 pt-2 pb-safe bg-black/90 backdrop-blur-xl border-t border-purple-500/20">
+        <!-- Вибір легкої моделі 3-го покоління -->
+        <div class="flex items-center gap-2 mb-2 px-1 overflow-x-auto no-scrollbar">
+            <select id="modelSelect" onchange="saveModel()" class="bg-zinc-950 border border-purple-500/40 text-purple-200 text-xs font-semibold rounded-full px-3.5 py-1.5 focus:outline-none focus:border-purple-400 shadow-[0_0_12px_rgba(147,51,234,0.2)]">
+                <option value="gemini-3.5-flash-lite">⚡ 3.5 Flash-Lite</option>
+                <option value="gemini-3.1-flash-lite">⚡ 3.1 Flash-Lite</option>
+                <option value="gemini-3.5-flash">🚀 3.5 Flash</option>
+                <option value="gemma-4-26b-a4b-it">💎 Gemma 26B Fast</option>
+            </select>
+            <button onclick="quickAsk('Поясни коротко і просто: ')" class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-950 border border-zinc-800 text-zinc-300 text-[11px] font-medium active:bg-purple-500/20 active:border-purple-400 transition">Коротко</button>
+            <button onclick="quickAsk('Напиши ідею для: ')" class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-950 border border-zinc-800 text-zinc-300 text-[11px] font-medium active:bg-purple-500/20 active:border-purple-400 transition">Ідея</button>
+            <button onclick="quickAsk('Переклади на англійську: ')" class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-950 border border-zinc-800 text-zinc-300 text-[11px] font-medium active:bg-purple-500/20 active:border-purple-400 transition">Переклад</button>
+        </div>
+
+        <form onsubmit="sendMessage(event)" class="flex items-end gap-2 bg-zinc-950 border border-purple-500/35 rounded-3xl p-1.5 pl-4 focus-within:border-purple-400 focus-within:shadow-[0_0_20px_rgba(168,85,247,0.3)] transition">
+            <textarea
+                id="msgInput"
+                rows="1"
+                placeholder="Пиши сюди..."
+                class="flex-1 bg-transparent text-white placeholder-zinc-500 text-sm py-2.5 resize-none focus:outline-none max-h-28 leading-snug"
+                oninput="autoGrow(this)"
+            ></textarea>
+            <button
+                type="submit"
+                id="sendBtn"
+                class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-500 to-fuchsia-700 text-white flex items-center justify-center shadow-[0_4px_16px_rgba(168,85,247,0.5)] active:scale-90 transition shrink-0 disabled:opacity-40"
+            >
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </form>
+    </footer>
+
+    <!-- НИЖНЯ ШТОРКА НАЛАШТУВАНЬ (Mobile Bottom Sheet) -->
+    <div id="settingsModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end justify-center">
+        <div class="w-full max-w-md bg-zinc-950 border-t border-purple-500/40 rounded-t-3xl p-5 pb-safe space-y-4 shadow-[0_-10px_40px_rgba(147,51,234,0.25)]">
+            <div class="w-10 h-1 bg-zinc-700 rounded-full mx-auto mb-1"></div>
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-white">Налаштування Mobile</h2>
+                <button onclick="closeSettings()" class="text-zinc-400 hover:text-white p-1">✕</button>
+            </div>
+            <div class="space-y-1.5">
+                <label class="text-xs font-medium text-purple-300">API Ключ (Google AI Studio)</label>
+                <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-black border border-purple-500/35 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-400">
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeSettings()" class="flex-1 py-3 rounded-2xl bg-zinc-900 text-zinc-300 text-sm font-semibold">Закрити</button>
+                <button onclick="saveSettings()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white text-sm font-bold shadow-[0_4px_15px_rgba(168,85,247,0.4)]">Зберегти</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_KEY = '';
+        const SYSTEM_PROMPT = `Ти — KONTROX BIONIC (мобільна версія). Відповідай коротко, чітко, сучасно, українською мовою. На самому початку відповіді завжди став тег настрою: [mood:ready], [mood:happy], [mood:smug], [mood:thinking] або [mood:alert].`;
+
+        let apiKey = localStorage.getItem('kx_mob_key') || DEFAULT_KEY;
+        let selectedModel = localStorage.getItem('kx_mob_model') || 'gemini-3.5-flash-lite';
+        let messages = (() => {
+            try { return JSON.parse(localStorage.getItem('kx_mob_chat') || '[]'); }
+            catch { return []; }
+        })();
+        let currentMood = 'ready';
+        let isBusy = false;
+
+        // Генератор великої контрастної ХМАРИНКИ-БУЛЬБАШКИ
+        function bubbleSVG(mood = 'ready', size = 120) {
+            const m = ['ready', 'happy', 'smug', 'thinking', 'alert'].includes(mood) ? mood : 'ready';
+            const palettes = {
+                ready:    ['#e9d5ff', '#9333ea', '#3b0764'],
+                happy:    ['#a7f3d0', '#10b981', '#064e3b'],
+                smug:     ['#f5d0fe', '#a855f7', '#581c87'],
+                thinking: ['#bae6fd', '#0ea5e9', '#0c4a6e'],
+                alert:    ['#fecdd3', '#f43f5e', '#881337']
+            };
+            const [c1, c2, c3] = palettes[m];
+            const gid = `g_${m}_${size}`;
+            let face = '';
+
+            if (m === 'happy') {
+                face = `
+                    <path d="M18 22.5 Q21.5 18.5 25 22.5" stroke="white" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    <path d="M31 22.5 Q34.5 18.5 38 22.5" stroke="white" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    <path d="M22 29 Q28 35 34 29" stroke="white" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                `;
+            } else if (m === 'smug') {
+                face = `
+                    <path d="M17.5 21 L24.5 22.5" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="21" cy="24.5" r="2.2" fill="white" class="kx-eye-blink"/>
+                    <path d="M31.5 22.5 L38.5 20.8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="35" cy="24.5" r="2.2" fill="white" class="kx-eye-blink"/>
+                    <path d="M23.5 31 Q29 32.5 34 28.5" stroke="white" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                `;
+            } else if (m === 'thinking') {
+                face = `
+                    <circle cx="21" cy="22" r="2.4" fill="white"/>
+                    <circle cx="35" cy="22" r="2.4" fill="white"/>
+                    <circle cx="28" cy="30.5" r="2.3" fill="none" stroke="white" stroke-width="2.5"/>
+                `;
+            } else if (m === 'alert') {
+                face = `
+                    <path d="M17.5 19.5 L24 22.5" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M38.5 19.5 L32 22.5" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+                    <circle cx="21" cy="24.5" r="2.3" fill="white"/>
+                    <circle cx="35" cy="24.5" r="2.3" fill="white"/>
+                    <path d="M22.5 32 Q28 28 33.5 32" stroke="white" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                `;
+            } else {
+                face = `
+                    <ellipse cx="21" cy="23.5" rx="2.5" ry="3.2" fill="white" class="kx-eye-blink"/>
+                    <ellipse cx="35" cy="23.5" rx="2.5" ry="3.2" fill="white" class="kx-eye-blink"/>
+                    <path d="M23 30 Q28 33.8 33 30" stroke="white" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                `;
+            }
+
+            const h = Math.round(size * 0.82);
+            return `
+                <div class="kx-bubble mood-${m}" style="width:${size}px;height:${h}px;" onclick="pokeBubble()">
+                    <svg viewBox="0 0 56 46" class="w-full h-full overflow-visible">
+                        <defs>
+                            <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="${c1}"/>
+                                <stop offset="50%" stop-color="${c2}"/>
+                                <stop offset="100%" stop-color="${c3}"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M14 40 H42 C48.5 40 53 35.2 53 29.2 C53 23.8 49.1 19.3 43.9 18.5 C42.8 10.6 36.1 4.5 28 4.5 C21.2 4.5 15.4 8.7 13.1 14.7 C7.3 15.4 3 20.3 3 26.2 C3 33.8 7.8 40 14 40 Z"
+                              fill="url(#${gid})" stroke="rgba(255,255,255,0.45)" stroke-width="1.3"/>
+                        <path d="M16 14 C19 9.5 24 7.5 28.5 8" stroke="rgba(255,255,255,0.65)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                        ${face}
+                    </svg>
+                </div>
+            `;
+        }
+
+        function setMood(mood) {
+            currentMood = mood;
+            const status = document.getElementById('headerStatusText');
+            const glow = document.getElementById('ambientGlow');
+            const glowColors = {
+                ready: 'rgba(147, 51, 234, 0.30)',
+                happy: 'rgba(16, 185, 129, 0.28)',
+                smug: 'rgba(192, 132, 252, 0.32)',
+                thinking: 'rgba(14, 165, 233, 0.30)',
+                alert: 'rgba(244, 63, 94, 0.32)'
+            };
+            if (status) status.textContent = `BIONIC • ${mood.toUpperCase()}`;
+            if (glow) glow.style.background = `radial-gradient(circle, ${glowColors[mood] || glowColors.ready} 0%, rgba(0,0,0,0) 70%)`;
+        }
+
+        function pokeBubble() {
+            const moods = ['happy', 'smug', 'ready'];
+            const next = moods[Math.floor(Math.random() * moods.length)];
+            setMood(next);
+            renderChat();
+        }
+
+        function renderChat() {
+            const box = document.getElementById('chatContainer');
+            if (!messages.length) {
+                box.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center px-4 pb-8">
+                        <div class="mb-5">${bubbleSVG(currentMood, 148)}</div>
+                        <h2 class="text-xl font-extrabold tracking-wide text-white mb-1.5">Чим допомогти?</h2>
+                        <p class="text-xs text-zinc-400 max-w-[240px] leading-relaxed">
+                            Тисни на хмаринку або пиши питання — швидкі моделі 3-го покоління напоготові.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            box.innerHTML = messages.map(m => {
+                if (m.role === 'user') {
+                    return `
+                        <div class="flex justify-end msg-pop">
+                            <div class="bg-gradient-to-br from-purple-600 to-fuchsia-700 text-white text-sm font-medium px-4 py-2.5 rounded-3xl rounded-br-md max-w-[85%] shadow-[0_4px_16px_rgba(147,51,234,0.3)] leading-relaxed">
+                                ${formatText(m.text)}
+                            </div>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="flex items-start gap-2.5 msg-pop">
+                        <div class="shrink-0 mt-0.5">${bubbleSVG(m.mood || 'ready', 42)}</div>
+                        <div class="bg-zinc-950 border border-purple-500/30 text-zinc-100 text-sm px-4 py-3 rounded-3xl rounded-tl-md max-w-[84%] leading-relaxed shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
+                            <div class="msg-text">${formatText(m.text)}</div>
+                            ${m.model ? `<div class="mt-1.5 text-[9px] font-semibold uppercase tracking-wider text-purple-400/80">${escapeHtml(m.model)}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function sendMessage(e) {
+            if (e) e.preventDefault();
+            if (isBusy) return;
+            const input = document.getElementById('msgInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            messages.push({ role: 'user', text });
+            input.value = '';
+            input.style.height = 'auto';
+            saveChat();
+            renderChat();
+
+            isBusy = true;
+            document.getElementById('sendBtn').disabled = true;
+            setMood('thinking');
+
+            const box = document.getElementById('chatContainer');
+            const loadId = 'load_' + Date.now();
+            box.insertAdjacentHTML('beforeend', `
+                <div id="${loadId}" class="flex items-center gap-3 msg-pop">
+                    ${bubbleSVG('thinking', 46)}
+                    <div class="flex items-center gap-1.5 bg-zinc-950 border border-sky-500/30 px-4 py-3 rounded-full">
+                        <span class="w-2 h-2 rounded-full bg-sky-400 dot-1"></span>
+                        <span class="w-2 h-2 rounded-full bg-sky-400 dot-2"></span>
+                        <span class="w-2 h-2 rounded-full bg-sky-400 dot-3"></span>
+                    </div>
+                </div>
+            `);
+            box.scrollTop = box.scrollHeight;
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const contents = messages.map(m => ({
+                    role: m.role === 'user' ? 'user' : 'model',
+                    parts: [{ text: m.text }]
+                }));
+                const body = {
+                    contents,
+                    generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+                };
+                if (!selectedModel.startsWith('gemma')) {
+                    body.systemInstruction = { parts: [{ text: SYSTEM_PROMPT }] };
+                }
+
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+                let reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (!reply) throw new Error('Порожня відповідь');
+
+                let mood = 'ready';
+                const mm = reply.match(/^\[mood:(ready|happy|smug|thinking|alert)\]\s*/i);
+                if (mm) {
+                    mood = mm[1].toLowerCase();
+                    reply = reply.replace(mm[0], '');
+                }
+
+                messages.push({ role: 'model', text: reply, mood, model: selectedModel });
+                setMood(mood);
+                saveChat();
+            } catch (err) {
+                setMood('alert');
+                messages.push({ role: 'model', text: `⚠️ **Помилка:** ${err.message}`, mood: 'alert', model: 'system' });
+                saveChat();
+            } finally {
+                document.getElementById(loadId)?.remove();
+                isBusy = false;
+                document.getElementById('sendBtn').disabled = false;
+                renderChat();
+            }
+        }
+
+        function quickAsk(prefix) {
+            const input = document.getElementById('msgInput');
+            input.value = prefix;
+            input.focus();
+            autoGrow(input);
+        }
+
+        function clearChat() {
+            messages = [];
+            saveChat();
+            setMood('ready');
+            renderChat();
+        }
+
+        function saveChat() { localStorage.setItem('kx_mob_chat', JSON.stringify(messages)); }
+        function saveModel() {
+            selectedModel = document.getElementById('modelSelect').value;
+            localStorage.setItem('kx_mob_model', selectedModel);
+        }
+        function openSettings() {
+            document.getElementById('apiKeyInput').value = apiKey;
+            const m = document.getElementById('settingsModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeSettings() {
+            const m = document.getElementById('settingsModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function saveSettings() {
+            apiKey = document.getElementById('apiKeyInput').value.trim();
+            localStorage.setItem('kx_mob_key', apiKey);
+            closeSettings();
+        }
+        function autoGrow(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+        }
+        function escapeHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+        function formatText(t) {
+            let s = escapeHtml(t);
+            s = s.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+            s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+            s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+            return s.replace(/\n/g, '<br>');
+        }
+
+        // Ініціалізація
+        document.getElementById('modelSelect').value = selectedModel;
+        renderChat();
+    </script>
+</body>
+</html>
